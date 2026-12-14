@@ -9,7 +9,8 @@ A power surge has blown apart the lab's showcase circuit board. Pick a repair bo
 - 7 playable bots, one for each electrical engineering specialization
 - 5 abilities: Overclock, Double Jump, Multi-Bolt, Phase Shift and Jetpack
 - Surge timer, enemies to stomp or zap, and moving platforms
-- Personal best-runs leaderboard
+- Score: 20 per zapped enemy, 40 per stomped enemy, 10 per part, plus a time bonus (100 for a run of 1:00 or less, 10 less for every 10 s after)
+- Personal best-runs leaderboard (ranked by time, shows score)
 - Original chiptune soundtrack and sound effects, all generated in code
 
 ## Controls
@@ -41,7 +42,7 @@ The game builds its levels from the text maps in `Assets/CircuitRunner/Scripts/L
 | `QA/` | Game spec, test cases, bug log and the automated smoke test |
 
 ## Testing
-Build the Windows version (menu *Circuit Runner > Build Windows*), then run `QA/run_autotest.ps1`. It plays through the game with simulated input, checks 78 rules and prints PASS/FAIL for each.
+Build the Windows version (menu *Circuit Runner > Build Windows*), then run `QA/run_autotest.ps1`. It plays through the game with simulated input, checks 86 rules and prints PASS/FAIL for each.
 
 ## Credits
 Made by Khushal Saini.

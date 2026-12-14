@@ -44,7 +44,27 @@ namespace CircuitRunner.EditorTools
         }
 
         [MenuItem("Circuit Runner/Build WebGL")]
-        public static void BuildWebGL() => Build(BuildTarget.WebGL, "Builds/WebGL");
+        public static void BuildWebGL()
+        {
+            // Small, fast-loading web build that works on any static host (GitHub Pages, Netlify, Vercel...).
+            var web = UnityEditor.Build.NamedBuildTarget.WebGL;
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;   // no special server headers needed
+            PlayerSettings.WebGL.dataCaching = true;             // second visit loads from the browser cache
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            PlayerSettings.WebGL.initialMemorySize = 32;          // MB; grows only if needed
+            PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Linear; // grow in small steps, not by doubling
+            PlayerSettings.WebGL.linearMemoryGrowthStep = 16;     // MB per step
+            PlayerSettings.WebGL.maximumMemorySize = 256;         // MB; hard cap (the game needs far less)
+            PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.LowPower; // integrated GPU is plenty for 2D
+            for (int q = 0; q < QualitySettings.names.Length; q++) { QualitySettings.SetQualityLevel(q, false); QualitySettings.antiAliasing = 0; } // pixel art needs no MSAA buffers
+            PlayerSettings.WebGL.template = "APPLICATION:Minimal"; // just the game canvas, easy to embed
+            PlayerSettings.stripEngineCode = true;
+            PlayerSettings.SetManagedStrippingLevel(web, ManagedStrippingLevel.High);
+            PlayerSettings.SetIl2CppCodeGeneration(web, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.runInBackground = false;               // pauses when the tab is hidden
+            Build(BuildTarget.WebGL, "Builds/WebGL");
+        }
 
         [MenuItem("Circuit Runner/Build Windows")]
         public static void BuildWindows() => Build(BuildTarget.StandaloneWindows64, "Builds/Windows/CircuitRunner.exe");

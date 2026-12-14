@@ -10,7 +10,7 @@ namespace CircuitRunner
     // power-ups, camera, sounds, HUD and the board-assembly ending. It creates itself when you press Play.
     public partial class Game : MonoBehaviour
     {
-        public const string BuildVersion = "v0.5.1"; // bump this every build you test, and put it in bug reports
+        public const string BuildVersion = "v0.6.0"; // bump this every build you test, and put it in bug reports
         public const string Credit = "MADE BY KHUSHAL SAINI";
         public const string FeedbackLine = "FEEDBACK? LINKEDIN.COM/IN/KHUSHAL-SAINI1";
         public static Game I { get; private set; }
@@ -29,6 +29,16 @@ namespace CircuitRunner
         State state = State.Title;
 
         int levelIndex, deaths, sparksDefeated, mapHeight, mapWidth;
+        // ---------- score ----------
+        // Bolt kill 20, stomp kill 40, each part 10, plus a time bonus at the end:
+        // 100 for a full run in 1:00 or less, 10 less for every 10 s (or part of it) after that.
+        public const int BoltPoints = 20, StompPoints = 40, PartPoints = 10, MaxTimeBonus = 100;
+        int boltKills, stompKills, levelStartBolt, levelStartStomp;
+        static int TimeBonus(float t) => t <= 60f ? MaxTimeBonus : Mathf.Max(0, MaxTimeBonus - 10 * Mathf.CeilToInt((t - 60f) / 10f - 0.0001f));
+        int KillScore => boltKills * BoltPoints + stompKills * StompPoints;
+        int PartScore => (assembledParts.Count + (state == State.Playing || state == State.Paused ? PartsCollected : 0)) * PartPoints;
+        int LiveScore => KillScore + PartScore;
+        int FinalScore => KillScore + assembledParts.Count * PartPoints + TimeBonus(runTime);
         float runTime, levelTime, introTimer, fps = 60f, bannerUntil;
         int lastAlarmSecond = -1, inputFromFrame;
         bool showDebug, zapCarried, finaleDone;
@@ -210,9 +220,19 @@ namespace CircuitRunner
                     FireBolt(enemy.transform.position + Vector3.left * 0.3f, 1f);
                     yield return new WaitForSeconds(0.1f);
                     Check(sparksDefeated == before + 1, $"L{i + 1}: a bolt defeats a spark enemy");
+                    if (i == 0) Check(boltKills == 1 && KillScore == BoltPoints, "Score: a bolt kill is worth 20");
                 }
 
+                if (stompKills == 0)
+                {
+                    Enemy e2 = null;
+                    foreach (var e in levelRoot.GetComponentsInChildren<Enemy>()) if (!e.Dead) { e2 = e; break; }
+                    int k = KillScore;
+                    if (e2 != null) { e2.Die("Stomped"); Check(stompKills == 1 && KillScore == k + StompPoints, "Score: a stomp kill is worth 40"); }
+                }
+                int ps = PartScore;
                 foreach (var p in levelPickups.ToArray()) Collect(p);
+                Check(PartScore == ps + PartsTotal * PartPoints, $"L{i + 1}: each part adds 10 to the score");
                 Check(door != null && door.IsOpen, $"L{i + 1}: door opens after every part is collected");
                 expectedParts += PartsTotal;
                 LevelComplete(player);
@@ -226,6 +246,10 @@ namespace CircuitRunner
             Check(runRank == 0 && topRuns.Count == 1 && topRuns[0].id == currentRunId, "First finished run is #1 on the personal leaderboard");
             Check(LoadRuns()[0].bot == "FOURIER" && LoadRuns()[0].ability == (int)Ability.MultiBolt, "Saved run remembers the bot and ability");
             Check(LoadRuns().Count == 1 && runsPlayed == 1, "Finished run is saved and counted");
+            Check(stompKills > 0, "Score: a stomp kill was tested");
+            Check(LoadRuns()[0].score == FinalScore && FinalScore == KillScore + assembledParts.Count * PartPoints + TimeBonus(runTime), "Saved run keeps the final score");
+            Check(TimeBonus(45f) == 100 && TimeBonus(60f) == 100 && TimeBonus(60.5f) == 90 && TimeBonus(70f) == 90 && TimeBonus(95f) == 60 && TimeBonus(160f) == 0 && TimeBonus(400f) == 0,
+                "Time bonus: 100 up to 1:00, minus 10 per 10 s after, never below 0");
             PlayerPrefs.DeleteKey(RunsKey);
             PlayerPrefs.DeleteKey(RunsPlayedKey);
 
@@ -530,7 +554,7 @@ namespace CircuitRunner
 
         void StartRun()
         {
-            deaths = sparksDefeated = 0;
+            deaths = sparksDefeated = boltKills = stompKills = 0;
             runTime = 0f;
             zapCarried = false;
             assembledParts.Clear();
@@ -542,6 +566,7 @@ namespace CircuitRunner
             state = State.LevelIntro;
             introTimer = 2.8f;
             levelStartRunTime = runTime;
+            levelStartBolt = boltKills; levelStartStomp = stompKills;
             levelStartZap = zapCarried;
             BuildLevel(index);
         }
@@ -550,6 +575,7 @@ namespace CircuitRunner
         {
             if (who != player || state != State.Playing) return; // ignore a player that's already being replaced
             deaths++;
+            boltKills = levelStartBolt; stompKills = levelStartStomp; // enemies come back, so their points do too
             zapCarried = false;
             Debug.Log($"[{BuildVersion}] Death #{deaths} on level {levelIndex + 1} at {who.transform.position:F1}: {cause}");
             PlaySfx("die");
@@ -592,6 +618,7 @@ namespace CircuitRunner
         public void EnemyDefeated(string how)
         {
             sparksDefeated++;
+            if (how == "Stomped") stompKills++; else boltKills++;
             PlaySfx("pop");
             Debug.Log($"[{BuildVersion}] Spark defeated ({how}) on level {levelIndex + 1}");
         }
@@ -803,7 +830,7 @@ namespace CircuitRunner
             door = null;
             levelPickups.Clear();
             levelRoot = new GameObject("Finale Board").transform;
-            Debug.Log($"[{BuildVersion}] Run complete: {FormatTime(runTime)}, {deaths} deaths, {sparksDefeated} sparks, {assembledParts.Count} parts");
+            Debug.Log($"[{BuildVersion}] Run complete: {FormatTime(runTime)}, {deaths} deaths, {sparksDefeated} sparks ({boltKills} zapped, {stompKills} stomped), {assembledParts.Count} parts, score {FinalScore}");
 
             RecordRun();
             PlaceFinaleCamera();
@@ -1139,7 +1166,7 @@ namespace CircuitRunner
             if (player != null) DrawAbilityHud(x + 12);
 
             Text(w * 0.5f - 160, 6, 320, 18, $"TIME {FormatTime(runTime)}", 10, Color.white);
-            Text(w * 0.5f - 160, 28, 320, 18, $"DEATHS {deaths}   SPARKS {sparksDefeated}", 8, new Color(0.8f, 0.85f, 0.95f));
+            Text(w * 0.5f - 160, 28, 320, 18, $"SCORE {LiveScore}   DEATHS {deaths}   SPARKS {sparksDefeated}", 8, new Color(0.8f, 0.85f, 0.95f));
 
             // Surge meter: green -> yellow -> red, flashing near the end.
             float s = Surge;
@@ -1181,8 +1208,9 @@ namespace CircuitRunner
             if (!string.IsNullOrEmpty(finaleCaption)) Text(bx, by + 14, bw, 24, finaleCaption, 12, Yellow);
             if (finaleDone)
             {
-                Text(bx, by + 12, bw, 24, $"TIME {FormatTime(runTime)}   DEATHS {deaths}   SPARKS {sparksDefeated}", 10, Color.white);
-                if (Blink) Text(bx, by + 40, bw, 24, "PRESS ENTER TO PLAY AGAIN", 10, Cyan);
+                Text(bx, by + 4, bw, 20, $"TIME {FormatTime(runTime)}   DEATHS {deaths}   SCORE {FinalScore}", 10, Color.white);
+                Text(bx, by + 24, bw, 16, $"TIME +{TimeBonus(runTime)}  PARTS +{assembledParts.Count * PartPoints}  ZAPPED {boltKills}x{BoltPoints}  STOMPED {stompKills}x{StompPoints}", 8, new Color(0.75f, 0.85f, 1f));
+                if (Blink) Text(bx, by + 44, bw, 24, "PRESS ENTER TO PLAY AGAIN", 10, Cyan);
             }
 
             DrawLeaderboard(w, sy + sh + 24, by + 40);
@@ -1204,7 +1232,7 @@ namespace CircuitRunner
             {
                 float y = top + 38;
                 Text(px + 12, y, pw - 24, 16, "#  TIME", 8, new Color(0.5f, 0.75f, 0.55f), TextAnchor.MiddleLeft);
-                Text(px + 12, y, pw - 24, 16, "DTH SPK", 8, new Color(0.5f, 0.75f, 0.55f), TextAnchor.MiddleRight);
+                Text(px + 12, y, pw - 24, 16, "DTH SCORE", 8, new Color(0.5f, 0.75f, 0.55f), TextAnchor.MiddleRight);
                 y += 22;
                 for (int i = 0; i < 5; i++)
                 {
@@ -1213,7 +1241,7 @@ namespace CircuitRunner
                         var r = topRuns[i];
                         Color c = r.id == currentRunId ? Yellow : LedGreen;
                         Text(px + 12, y, pw - 24, 18, $"{i + 1} {FormatTime(r.time)} {r.bot}", size, c, TextAnchor.MiddleLeft);
-                        Text(px + 12, y, pw - 24, 18, $"{r.deaths,3} {r.sparks,3}", size, c, TextAnchor.MiddleRight);
+                        Text(px + 12, y, pw - 24, 18, $"{r.deaths,3} {(r.score >= 0 ? r.score.ToString() : "-"),5}", size, c, TextAnchor.MiddleRight);
                         if (r.ability >= 0 && r.ability < Characters.Abilities.Length)
                             Text(px + 12 + size * 2, y + 18, pw - 24, 14, $"({Characters.Abilities[r.ability].name})", 8, c * 0.8f, TextAnchor.MiddleLeft);
                     }
@@ -1240,7 +1268,7 @@ namespace CircuitRunner
         struct RunRecord
         {
             public float time;
-            public int deaths, sparks;
+            public int deaths, sparks, score;
             public long id;
             public string bot;
             public int ability;
@@ -1267,7 +1295,8 @@ namespace CircuitRunner
                     {
                         time = t, deaths = d, sparks = s, id = id,
                         bot = f.Length > 4 ? f[4] : "BOLT",               // runs saved before v0.4.0 had no bot
-                        ability = f.Length > 5 && int.TryParse(f[5], out int ab) ? ab : -1
+                        ability = f.Length > 5 && int.TryParse(f[5], out int ab) ? ab : -1,
+                        score = f.Length > 6 && int.TryParse(f[6], out int sc) ? sc : -1 // runs saved before v0.6.0 had no score
                     });
             }
             return list;
@@ -1277,7 +1306,7 @@ namespace CircuitRunner
         {
             var runs = LoadRuns();
             currentRunId = DateTime.Now.Ticks;
-            runs.Add(new RunRecord { time = runTime, deaths = deaths, sparks = sparksDefeated, id = currentRunId, bot = Bot.bot, ability = abilityIndex });
+            runs.Add(new RunRecord { time = runTime, deaths = deaths, sparks = sparksDefeated, score = FinalScore, id = currentRunId, bot = Bot.bot, ability = abilityIndex });
             runs.Sort((a, b) => a.time != b.time ? a.time.CompareTo(b.time) : a.deaths.CompareTo(b.deaths));
             runRank = runs.FindIndex(r => r.id == currentRunId);
             if (runs.Count > 20) runs.RemoveRange(20, runs.Count - 20);
@@ -1287,7 +1316,7 @@ namespace CircuitRunner
             PlayerPrefs.SetInt(RunsPlayedKey, runsPlayed);
             var parts = new List<string>();
             foreach (var r in runs)
-                parts.Add($"{r.time.ToString("R", CultureInfo.InvariantCulture)}|{r.deaths}|{r.sparks}|{r.id}|{r.bot}|{r.ability}");
+                parts.Add($"{r.time.ToString("R", CultureInfo.InvariantCulture)}|{r.deaths}|{r.sparks}|{r.id}|{r.bot}|{r.ability}|{r.score}");
             PlayerPrefs.SetString(RunsKey, string.Join(";", parts));
             PlayerPrefs.Save();
             Debug.Log($"[{BuildVersion}] Run saved: rank #{runRank + 1}, {runsPlayed} runs completed on this device");

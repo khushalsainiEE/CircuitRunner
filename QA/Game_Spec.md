@@ -1,4 +1,4 @@
-# Circuit Runner: game spec (build v0.5.1)
+# Circuit Runner: game spec (build v0.6.0)
 
 Write test cases from this page. If the game does something this spec doesn't say, or the reverse, that's a bug or a spec gap. Log it either way.
 
@@ -32,6 +32,7 @@ After level 3 the 10 collected parts fly onto a board, the copper traces light u
 8. **About:** what the game is, who made it, font credit, build number.
 9. The last chosen bot and ability are remembered and shown on the main menu.
 10. The HUD shows the ability: FAST, 2X JUMP, Phase Shift recharge bar ("SHIFT/K" when ready, "GHOST!" while active), Jetpack fuel bar.
+10a. **Score (v0.6.0):** bolt kill 20, stomp kill 40, each part 10. Time bonus at the end of a full run: 100 if the run time is 1:00 or less, minus 10 for every started 10 s after that, never below 0. Dying or RESTART LEVEL takes away the kill points earned on that attempt (the enemies come back). The HUD shows the live score (kills + parts); the ending shows the final score with its breakdown. The leaderboard is still ranked by time and shows each run's score ("-" for runs saved before v0.6.0).
 11. The ending marquee starts with "<BOT> THE <SPECIALIZATION> BOT SAVED THE SHOWCASE BOARD". Leaderboard rows show the bot.
 12. **Talking sounds (v0.5.0):** while a story line types out, a short blip plays every other letter (not on spaces). The Lab AI has a low, slightly falling blip; each bot has its own pitch (QUBIT 880 Hz, VOLTA 620, WAFER 760, GRID 520, BYTE 820, FOURIER 700, ECHO 980).
 
@@ -93,6 +94,6 @@ After level 3 the 10 collected parts fly onto a board, the copper traces light u
 Unity Editor (Windows), Windows build, and the WebGL build in the browser once exported.
 
 ## Automated smoke test
-Run the Windows build with `-autotest`. It checks 78 rules and writes PASS/FAIL lines to the log. Exit code 0 means everything passed. See README.
+Run the Windows build with `-autotest`. It checks 86 rules and writes PASS/FAIL lines to the log. Exit code 0 means everything passed. See README.
 - **Flow checks:** menus, story, every level (door starts locked, parts open it, death resets parts and surge, bolts defeat enemies), the ending and the leaderboard.
 - **Input checks (v0.5.0):** the test presses keys through a simulated keyboard (`Controls.Sim`) and lets the real physics run. Every bot jumps; tap vs hold jump height; walking speed and footsteps; Overclock speed; Double Jump height; Jetpack airtime, fuel and refuel; Multi-Bolt fires 3 bolts; Phase Shift ignores spikes and the spikes kill once it ends; walking into the level 1 pit kills the bot; every pause menu option; recovery after a script reload.

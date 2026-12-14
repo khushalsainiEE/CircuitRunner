@@ -51,11 +51,11 @@ namespace CircuitRunner
                     "PARTS YOU COLLECTED ON THIS STEP ARE LOST. DEATHS STAY." };
                 case "RESTART RUN": return new[] {
                     "YOU GO BACK TO STEP 1 WITH THE SAME BOT AND ABILITY.",
-                    "TIME, DEATHS AND SPARKS RESET TO ZERO.",
+                    "TIME, DEATHS AND SCORE RESET TO ZERO.",
                     "THIS RUN WILL NOT BE SAVED TO YOUR BEST RUNS." };
                 case "CHANGE BOT / ABILITY": return new[] {
                     "THIS RUN ENDS AND WILL NOT BE SAVED.",
-                    "TIME, DEATHS AND SPARKS RESET TO ZERO.",
+                    "TIME, DEATHS AND SCORE RESET TO ZERO.",
                     "YOU PICK A NEW BOT AND ABILITY, THEN START AT STEP 1." };
                 case "QUIT TO MAIN MENU": return new[] {
                     "THIS RUN ENDS AND WILL NOT BE SAVED.",
@@ -90,6 +90,7 @@ namespace CircuitRunner
                 case "RESTART LEVEL": // rewinds the run timer to when this level started
                     LeavePause();
                     runTime = levelStartRunTime;
+                    boltKills = levelStartBolt; stompKills = levelStartStomp; // kills on this attempt don't count twice
                     zapCarried = levelStartZap;
                     Debug.Log($"[{BuildVersion}] Level {levelIndex + 1} restarted from the pause menu, timer back to {FormatTime(runTime)}");
                     BeginLevel(levelIndex);
@@ -104,7 +105,7 @@ namespace CircuitRunner
                 case "CHANGE BOT / ABILITY": // the run starts over after choosing
                     LeavePause();
                     runTime = 0f;
-                    deaths = sparksDefeated = 0;
+                    deaths = sparksDefeated = boltKills = stompKills = 0;
                     state = State.SelectCharacter;
                     BuildLevel(0);
                     break;

@@ -34,3 +34,8 @@ TC-032,Settings,Volume changes apply and persist,Settings,"1. Set music to 0, SF
 TC-033,Ending,Board assembles and leaderboard records the run,Finish all 3 steps,1. Watch the ending,Parts fly onto the board; traces light; LED marquee scrolls; run listed with bot and (ABILITY); NEW PERSONAL BEST on first run,,,v0.5.1,
 TC-034,Leaderboard,"Runs sorted by time, ties by deaths",3+ finished runs,1. Open BEST RUNS,Fastest first; equal times ordered by fewer deaths; at most 10 shown,,,v0.5.1,
 TC-035,Debug,F1 overlay and F12 screenshot,Any level,1. Press F1  2. Press F12,Overlay shows build/pos/vel/grounded/FPS; screenshot file named with build and level is saved,,,v0.5.1,
+TC-036,Score,Bolt and stomp kills score 20 and 40,Any level with an enemy; Zap Coil,1. Zap one enemy  2. Stomp another,HUD SCORE goes up by 20 then by 40,,,v0.6.0,
+TC-037,Score,Parts score 10 each,Any level,1. Collect a part,HUD SCORE goes up by 10,,,v0.6.0,
+TC-038,Score,Kill points are removed on death and Restart Level,Level with an enemy,1. Stomp an enemy  2. Die (or Pause > Restart Level > YES),HUD SCORE goes back to its value at the start of the step,,,v0.6.0,
+TC-039,Score,Time bonus on the ending,Finish a run,1. Note the run time  2. Read the breakdown line,"TIME +100 if 1:00 or less; 10 less per started 10 s after; 0 from 2:40; SCORE = time bonus + parts + kills",,,v0.6.0,
+TC-040,Leaderboard,Score shown on boards,2+ finished runs,1. Finish a run  2. Open BEST RUNS,Ending board and BEST RUNS show a SCORE column; order is still by time; old runs show -,,,v0.6.0,

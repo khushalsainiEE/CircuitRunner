@@ -376,7 +376,7 @@ namespace CircuitRunner
             {
                 Color head = new Color(0.5f, 0.75f, 0.55f);
                 Text(px + 30, 110, pw - 60, 18, "#   TIME     BOT      ABILITY", 8, head, TextAnchor.MiddleLeft);
-                Text(px + 30, 110, pw - 60, 18, "DEATHS SPARKS", 8, head, TextAnchor.MiddleRight);
+                Text(px + 30, 110, pw - 60, 18, "DEATHS  SCORE", 8, head, TextAnchor.MiddleRight);
                 for (int i = 0; i < bestRunsView.Count && i < 10; i++)
                 {
                     var r = bestRunsView[i];
@@ -384,7 +384,7 @@ namespace CircuitRunner
                     Color c = i == 0 ? Yellow : LedGreen;
                     string ab = r.ability >= 0 && r.ability < Characters.Abilities.Length ? Characters.Abilities[r.ability].name : "-";
                     Text(px + 30, y, pw - 60, 22, $"{i + 1,-3} {FormatTime(r.time)}  {r.bot,-8} {ab}", 10, c, TextAnchor.MiddleLeft);
-                    Text(px + 30, y, pw - 60, 22, $"{r.deaths,3}    {r.sparks,3}", 10, c, TextAnchor.MiddleRight);
+                    Text(px + 30, y, pw - 60, 22, $"{r.deaths,3}  {(r.score >= 0 ? r.score.ToString() : "-"),5}", 10, c, TextAnchor.MiddleRight);
                 }
             }
             Text(px, 436, pw, 18, $"RUNS COMPLETED ON THIS DEVICE: {PlayerPrefs.GetInt(RunsPlayedKey, 0)}", 8, Color.white);
