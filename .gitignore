@@ -1,0 +1,24 @@
+# Unity: generated folders (rebuilt automatically when the project opens)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/[Mm]emoryCaptures/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.booproj
+*.suo
+.vs/
+.vscode/
+# Test output and screenshots
+QA/autotest_log.txt
+bug_*.png
+autotest_*.png
+.DS_Store
+Thumbs.db
